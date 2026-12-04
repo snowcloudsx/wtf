@@ -7,13 +7,16 @@ import { bootstrap } from '@mercuryworkshop/proxy-bootstrap';
 import { server as wisp, logging } from '@mercuryworkshop/wisp-js/server';
 import { createForwardProxy } from './forward-proxy.js';
 import { resolvePublic } from './network.js';
+import { createTrafficLimiter } from './traffic-limit.js';
 
 const root = fileURLToPath(new URL('../public/', import.meta.url));
 const appPort = Number(process.env.PORT || 8080);
 const forwardPort = Number(process.env.FORWARD_PORT || 3128);
 const host = process.env.HOST || '127.0.0.1';
 const credential = process.env.PROXY_CREDENTIAL;
-const activeByIp = new Map();
+const traffic = createTrafficLimiter({
+  bytesPerIpHour: Number(process.env.MAX_IP_EGRESS_MB_PER_HOUR || 2048) * 1024 * 1024
+});
 
 logging.set_level(logging.ERROR);
 Object.assign(wisp.options, {
@@ -83,17 +86,10 @@ app.on('upgrade', (req, socket, head) => {
     const forwarded = req.socket.remoteAddress === '127.0.0.1' || req.socket.remoteAddress === '::1'
       ? req.headers['x-forwarded-for']?.split(',')[0]?.trim() : undefined;
     const ip = forwarded || req.socket.remoteAddress || 'unknown';
-    const count = activeByIp.get(ip) || 0;
-    if (count >= 8 || activeByIp.size >= 300) {
+    if (!traffic.accept(socket, ip)) {
       socket.destroy();
       return;
     }
-    activeByIp.set(ip, count + 1);
-    socket.once('close', () => {
-      const next = (activeByIp.get(ip) || 1) - 1;
-      if (next <= 0) activeByIp.delete(ip);
-      else activeByIp.set(ip, next);
-    });
     if (!proxy.routeUpgrade(req, socket, head)) socket.destroy();
   } catch {
     socket.destroy();
@@ -114,6 +110,7 @@ if (credential) {
 }
 
 function stop() {
+  traffic.stop();
   app.close();
   forward?.close();
 }
