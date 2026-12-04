@@ -44,6 +44,8 @@ Set the browser's HTTP and HTTPS proxy to `127.0.0.1:3128` and enter the generat
 
 Run `npm test` for credential and destination filtering checks. Before opening the public service, test a small compatibility list in current Chrome and Firefox: static pages, redirects, search, logins, video, downloads, cookies, and WebSockets. Record site-specific failures. Benchmark direct browsing versus both proxy modes from the same client and region, including page load time and simultaneous sessions. Increase VPS size only after CPU, memory, or transfer measurements show a limit.
 
+Run `npm run bench -- http://127.0.0.1:8080/ 500 20` to measure local UI response throughput and p50/p95/p99 latency. This measures the app endpoint only, not remote website loading or total browsing speed.
+
 The URL bar mode caps Wisp connections and streams and blocks private destinations. The configured proxy blocks private destinations, restricts destination ports, and requires credentials. A public launch should also have a way to handle abuse reports and bandwidth alerts. Set a spending alert with the VPS provider.
 
 ## License

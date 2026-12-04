@@ -8,6 +8,7 @@
   "scripts": {
     "start": "node src/server.js",
     "test": "node --test",
+    "bench": "node scripts/bench.js",
     "proxy:credential": "node scripts/create-credential.js"
   },
   "dependencies": {
