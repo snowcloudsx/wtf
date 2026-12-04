@@ -7,10 +7,10 @@ Checked on 2026-12-04 using the local Bleak server and the ChatGPT in-app browse
 | Example Domain | Loaded | HTTPS document and proxied link appeared |
 | Wikipedia | Loaded | Homepage, language links, and search box appeared |
 | Google | Loaded | Homepage, links, and search controls appeared |
-| YouTube | Loaded | Homepage, navigation, and search controls appeared |
+| YouTube | Loaded; one video played | Homepage controls and a watch page appeared. After an ad, the main video advanced to 2.8 seconds with playback active and media ready. Audio was not checked. |
 | GitHub | Loaded | Homepage appeared and the Products menu expanded |
 
-The authenticated configured-browser proxy completed an HTTPS `CONNECT` to Example Domain and returned HTTP 200. Login, video playback, downloads, and WebSocket features have not yet been verified. A public VPS may get different results because some sites treat data-center IP addresses differently.
+The authenticated configured-browser proxy completed an HTTPS `CONNECT` to Example Domain and returned HTTP 200. Login, downloads, and WebSocket features have not yet been verified. The YouTube check used `https://www.youtube.com/watch?v=dQw4w9WgXcQ`; it does not prove every video format or DRM protected playback works. A public VPS may get different results because some sites treat data-center IP addresses differently.
 
 Opening Example Domain, then Wikipedia in the same proxy frame, and pressing Back returned to Example Domain. Reusing the frame preserves browsing history and avoids retaining a handler for each URL entered.
 
