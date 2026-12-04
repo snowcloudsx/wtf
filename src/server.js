@@ -1,5 +1,6 @@
 import http from 'node:http';
 import fs from 'node:fs/promises';
+import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { bootstrap } from '@mercuryworkshop/proxy-bootstrap';
@@ -20,7 +21,7 @@ Object.assign(wisp.options, {
   allow_direct_ip: true,
   allow_private_ips: false,
   allow_loopback_ips: false,
-  hostname_blacklist: [/(?:^|:)ffff:/i],
+  hostname_blacklist: [/^::ffff:/i, /^0:0:0:0:0:ffff:/i],
   port_whitelist: [80, 443, 8080, 8443],
   stream_limit_total: 32,
   dns_method: resolvePublic,
@@ -33,9 +34,17 @@ const staticFiles = new Map([
   ['/app.js', ['app.js', 'text/javascript; charset=utf-8']],
   ['/credits', ['credits.html', 'text/html; charset=utf-8']]
 ]);
+const appScript = await fs.readFile(path.join(root, 'app.js'));
+const appVersion = crypto.createHash('sha256').update(appScript).digest('hex').slice(0, 12);
+const staticBodies = new Map([
+  ['/', Buffer.from((await fs.readFile(path.join(root, 'index.html'), 'utf8')).replace('__APP_VERSION__', appVersion))],
+  ['/app.js', appScript],
+  ['/credits', await fs.readFile(path.join(root, 'credits.html'))]
+]);
 
 const app = http.createServer(async (req, res) => {
-  const pathname = new URL(req.url, 'http://localhost').pathname;
+  const requestedUrl = new URL(req.url, 'http://localhost');
+  const pathname = requestedUrl.pathname;
   if (pathname === '/healthz') {
     res.writeHead(200, { 'content-type': 'text/plain' });
     res.end('ok');
@@ -49,11 +58,12 @@ const app = http.createServer(async (req, res) => {
     return;
   }
   try {
-    const body = await fs.readFile(path.join(root, entry[0]));
+    const body = staticBodies.get(pathname);
     res.writeHead(200, {
       'content-type': entry[1],
       'content-length': body.length,
-      'cache-control': 'no-store',
+      'cache-control': pathname === '/app.js' && requestedUrl.searchParams.get('v') === appVersion
+        ? 'public, max-age=31536000, immutable' : 'no-store',
       'x-content-type-options': 'nosniff'
     });
     res.end(req.method === 'HEAD' ? undefined : body);

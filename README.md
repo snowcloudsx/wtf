@@ -18,6 +18,8 @@ npm start
 
 Open `http://127.0.0.1:8080`. The Scramjet bootstrap downloads its matching browser components on the first start, so the first launch needs internet access. Service workers require HTTPS on a public domain; localhost works over HTTP.
 
+The small UI files are loaded into memory at startup. Restart the server after editing them. The HTML is never cached, while its versioned JavaScript is cached for repeat visits.
+
 The private browser proxy is disabled unless `PROXY_CREDENTIAL` is set. Run `npm run proxy:credential` to generate a username, random password, and credential hash. Save the password once; only the hash goes in the service environment file. For a local test, set `PROXY_CREDENTIAL` to the generated line and restart the server. The proxy then listens on `127.0.0.1:3128`.
 
 ## VPS recommendation and deployment
