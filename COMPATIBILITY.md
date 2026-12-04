@@ -13,4 +13,6 @@ The authenticated configured-browser proxy completed an HTTPS `CONNECT` to Examp
 
 Opening Example Domain, then Wikipedia in the same proxy frame, and pressing Back returned to Example Domain. Reusing the frame preserves browsing history and avoids retaining a handler for each URL entered.
 
+The address field followed Back to Example Domain and a proxied link from Example Domain to IANA's Example Domains page.
+
 For a site that fails, add its URL, browser, date, and observed error to `AGENTS.md` or open an issue. Repeat the check after each Scramjet or transport update.

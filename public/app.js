@@ -28,6 +28,20 @@ async function openPage(value) {
   await controller.wait();
   if (!frame) {
     frame = controller.createFrame();
+    const currentFrame = frame;
+    frame.element.addEventListener('load', () => {
+      if (frame !== currentFrame) return;
+      try {
+        const loaded = new URL(currentFrame.element.contentWindow.location.href);
+        if (!loaded.pathname.startsWith(currentFrame.prefix)) return;
+        const target = new URL(currentFrame.controller.config.codec.decode(
+          loaded.pathname.slice(currentFrame.prefix.length)));
+        if (target.protocol !== 'http:' && target.protocol !== 'https:') return;
+        if (loaded.hash && !target.hash) target.hash = loaded.hash;
+        currentUrl.textContent = target.href;
+        if (document.activeElement !== address) address.value = target.href;
+      } catch { /* The frame may still be loading. */ }
+    });
     frame.element.title = 'Proxied website';
     frame.element.setAttribute('width', '100%');
     frame.element.setAttribute('height', '800');
