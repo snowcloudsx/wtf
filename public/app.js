@@ -6,6 +6,7 @@ const container = document.querySelector('#frame-container');
 const currentUrl = document.querySelector('#current-url');
 let controllerPromise;
 let frame;
+let navigationId = 0;
 
 function normalize(value) {
   const input = value.trim();
@@ -21,48 +22,63 @@ function normalize(value) {
 }
 
 async function openPage(value) {
-  const url = normalize(value);
-  status.textContent = 'Connecting…';
-  if (!controllerPromise) controllerPromise = initBootstrap();
-  const controller = await controllerPromise;
-  await controller.wait();
-  if (!frame) {
-    frame = controller.createFrame();
-    const currentFrame = frame;
-    frame.element.addEventListener('load', () => {
-      if (frame !== currentFrame) return;
-      try {
-        const loaded = new URL(currentFrame.element.contentWindow.location.href);
-        if (!loaded.pathname.startsWith(currentFrame.prefix)) return;
-        const target = new URL(currentFrame.controller.config.codec.decode(
-          loaded.pathname.slice(currentFrame.prefix.length)));
-        if (target.protocol !== 'http:' && target.protocol !== 'https:') return;
-        if (loaded.hash && !target.hash) target.hash = loaded.hash;
-        currentUrl.textContent = target.href;
-        if (document.activeElement !== address) address.value = target.href;
-      } catch { /* The frame may still be loading. */ }
-    });
-    frame.element.title = 'Proxied website';
-    frame.element.setAttribute('width', '100%');
-    frame.element.setAttribute('height', '800');
-    container.append(frame.element);
+  const requestId = ++navigationId;
+  try {
+    const url = normalize(value);
+    status.textContent = 'Connecting…';
+    if (!controllerPromise) {
+      controllerPromise = initBootstrap().catch(error => {
+        controllerPromise = undefined;
+        throw error;
+      });
+    }
+    const controller = await controllerPromise;
+    try { await controller.wait(); }
+    catch (error) {
+      controllerPromise = undefined;
+      throw error;
+    }
+    if (requestId !== navigationId) return;
+    if (!frame) {
+      frame = controller.createFrame();
+      const currentFrame = frame;
+      frame.element.addEventListener('load', () => {
+        if (frame !== currentFrame) return;
+        try {
+          const loaded = new URL(currentFrame.element.contentWindow.location.href);
+          if (!loaded.pathname.startsWith(currentFrame.prefix)) return;
+          const target = new URL(currentFrame.controller.config.codec.decode(
+            loaded.pathname.slice(currentFrame.prefix.length)));
+          if (target.protocol !== 'http:' && target.protocol !== 'https:') return;
+          if (loaded.hash && !target.hash) target.hash = loaded.hash;
+          currentUrl.textContent = target.href;
+          if (document.activeElement !== address) address.value = target.href;
+        } catch { /* The frame may still be loading. */ }
+      });
+      frame.element.title = 'Proxied website';
+      frame.element.setAttribute('width', '100%');
+      frame.element.setAttribute('height', '800');
+      container.append(frame.element);
+    }
+    frame.go(url);
+    currentUrl.textContent = url;
+    address.value = url;
+    viewer.hidden = false;
+    status.textContent = 'Page opened';
+  } catch (error) {
+    if (requestId === navigationId) status.textContent = error.message || 'Unable to open that page.';
   }
-  frame.go(url);
-  currentUrl.textContent = url;
-  address.value = url;
-  viewer.hidden = false;
-  status.textContent = 'Page opened';
 }
 
-form.addEventListener('submit', async event => {
+form.addEventListener('submit', event => {
   event.preventDefault();
-  try { await openPage(address.value); }
-  catch (error) { status.textContent = error.message || 'Unable to open that page.'; }
+  void openPage(address.value);
 });
 document.querySelector('#back').addEventListener('click', () => frame?.back());
 document.querySelector('#forward').addEventListener('click', () => frame?.forward());
 document.querySelector('#reload').addEventListener('click', () => frame?.reload());
 document.querySelector('#close').addEventListener('click', () => {
+  navigationId++;
   if (frame) {
     frame.element.remove();
     const frames = frame.controller.frames;
@@ -71,5 +87,6 @@ document.querySelector('#close').addEventListener('click', () => {
   }
   frame = undefined;
   viewer.hidden = true;
+  status.textContent = 'Ready';
   address.focus();
 });
