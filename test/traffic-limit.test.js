@@ -26,3 +26,18 @@ test('Wisp connection and outgoing byte limits close excessive traffic', () => {
     limiter.stop();
   }
 });
+
+test('Wisp admission limit caps churn while preserving existing connections', () => {
+  const limiter = createTrafficLimiter({ newConnectionsPerMinute: 2 });
+  try {
+    const first = socket();
+    const second = socket();
+    assert.equal(limiter.accept(first, 'client-a'), true);
+    first.destroy();
+    assert.equal(limiter.accept(second, 'client-b'), true);
+    assert.equal(limiter.accept(socket(), 'client-c'), false);
+    assert.equal(second.destroyed, false);
+  } finally {
+    limiter.stop();
+  }
+});

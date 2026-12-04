@@ -1,12 +1,16 @@
 const HOUR = 60 * 60 * 1000;
 
 export function createTrafficLimiter({ perIpConnections = 8, totalConnections = 300,
+  newConnectionsPerMinute = 1200,
   bytesPerIpHour = 2 * 1024 * 1024 * 1024 } = {}) {
-  if (![perIpConnections, totalConnections, bytesPerIpHour].every(value => Number.isFinite(value) && value > 0)) {
+  if (![perIpConnections, totalConnections, newConnectionsPerMinute, bytesPerIpHour]
+    .every(value => Number.isFinite(value) && value > 0)) {
     throw new Error('Traffic limits must be positive numbers');
   }
   const usageByIp = new Map();
   const live = new Set();
+  let admissionStart = Date.now();
+  let admissions = 0;
 
   function getUsage(ip) {
     const now = Date.now();
@@ -41,8 +45,15 @@ export function createTrafficLimiter({ perIpConnections = 8, totalConnections = 
   timer.unref();
   return {
     accept(socket, ip) {
+      const now = Date.now();
+      if (now - admissionStart >= 60_000) {
+        admissionStart = now;
+        admissions = 0;
+      }
+      if (live.size >= totalConnections || admissions >= newConnectionsPerMinute) return false;
       const usage = getUsage(ip);
-      if (live.size >= totalConnections || usage.connections >= perIpConnections || usage.bytes >= bytesPerIpHour) return false;
+      if (usage.connections >= perIpConnections || usage.bytes >= bytesPerIpHour) return false;
+      admissions++;
       usage.connections++;
       const record = { socket, ip, lastBytes: socket.bytesWritten };
       live.add(record);

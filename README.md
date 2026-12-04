@@ -46,7 +46,7 @@ Run `npm test` for credential and destination filtering checks. Before opening t
 
 Run `npm run bench -- http://127.0.0.1:8080/ 500 20` to measure local UI response throughput and p50/p95/p99 latency. This measures the app endpoint only, not remote website loading or total browsing speed.
 
-The URL bar mode caps Wisp connections and streams, blocks private destinations, and limits outgoing Wisp data to 2 GiB per IP per hour by default. Set `MAX_IP_EGRESS_MB_PER_HOUR` to change that cap. The configured proxy blocks private destinations, restricts destination ports, and requires credentials. A public launch should also have a way to handle abuse reports and bandwidth alerts. Set a spending alert with the VPS provider.
+The URL bar mode caps Wisp connections and streams, admits up to 1,200 new Wisp connections per minute, blocks private destinations, and limits outgoing Wisp data to 2 GiB per IP per hour by default. Set `MAX_IP_EGRESS_MB_PER_HOUR` to change the data cap. The configured proxy blocks private destinations, restricts destination ports, and requires credentials. A public launch should also have a way to handle abuse reports and bandwidth alerts. Set a spending alert with the VPS provider.
 
 ## License
 
