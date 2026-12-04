@@ -5,6 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { bootstrap } from '@mercuryworkshop/proxy-bootstrap';
 import { server as wisp, logging } from '@mercuryworkshop/wisp-js/server';
 import { createForwardProxy } from './forward-proxy.js';
+import { resolvePublic } from './network.js';
 
 const root = fileURLToPath(new URL('../public/', import.meta.url));
 const appPort = Number(process.env.PORT || 8080);
@@ -19,8 +20,10 @@ Object.assign(wisp.options, {
   allow_direct_ip: true,
   allow_private_ips: false,
   allow_loopback_ips: false,
+  hostname_blacklist: [/(?:^|:)ffff:/i],
   port_whitelist: [80, 443, 8080, 8443],
   stream_limit_total: 32,
+  dns_method: resolvePublic,
   parse_real_ip: false
 });
 

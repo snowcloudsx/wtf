@@ -2,7 +2,6 @@ const form = document.querySelector('#address-form');
 const address = document.querySelector('#address');
 const status = document.querySelector('#status');
 const viewer = document.querySelector('#viewer');
-const hero = document.querySelector('#hero');
 const container = document.querySelector('#frame-container');
 const currentUrl = document.querySelector('#current-url');
 let controllerPromise;
