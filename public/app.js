@@ -1,0 +1,54 @@
+const form = document.querySelector('#address-form');
+const address = document.querySelector('#address');
+const status = document.querySelector('#status');
+const viewer = document.querySelector('#viewer');
+const hero = document.querySelector('#hero');
+const container = document.querySelector('#frame-container');
+const currentUrl = document.querySelector('#current-url');
+let controllerPromise;
+let frame;
+
+function normalize(value) {
+  const input = value.trim();
+  if (!input) throw new Error('Enter a website or search.');
+  let url;
+  try { url = new URL(input); } catch { /* Try a hostname or search. */ }
+  if (!url && /^[^\s/]+\.[^\s]+/.test(input)) {
+    try { url = new URL(`https://${input}`); } catch { /* Search below. */ }
+  }
+  if (!url) return `https://www.google.com/search?q=${encodeURIComponent(input)}`;
+  if (url.protocol !== 'http:' && url.protocol !== 'https:') throw new Error('Only HTTP and HTTPS websites are supported.');
+  return url.href;
+}
+
+async function openPage(value) {
+  const url = normalize(value);
+  status.textContent = 'Connecting…';
+  if (!controllerPromise) controllerPromise = initBootstrap();
+  const controller = await controllerPromise;
+  await controller.wait();
+  if (frame) frame.element.remove();
+  frame = controller.createFrame();
+  frame.element.title = 'Proxied website';
+  container.append(frame.element);
+  frame.go(url);
+  currentUrl.textContent = url;
+  address.value = url;
+  viewer.hidden = false;
+  status.textContent = 'Page opened';
+}
+
+form.addEventListener('submit', async event => {
+  event.preventDefault();
+  try { await openPage(address.value); }
+  catch (error) { status.textContent = error.message || 'Unable to open that page.'; }
+});
+document.querySelector('#back').addEventListener('click', () => frame?.back());
+document.querySelector('#forward').addEventListener('click', () => frame?.forward());
+document.querySelector('#reload').addEventListener('click', () => frame?.reload());
+document.querySelector('#close').addEventListener('click', () => {
+  frame?.element.remove();
+  frame = undefined;
+  viewer.hidden = true;
+  address.focus();
+});

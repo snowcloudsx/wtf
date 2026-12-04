@@ -1,0 +1,3 @@
+#frame-container iframe { width: 100%; height: 80vh; border: 1px solid; }
+#frame-container { min-height: 80vh; }
+button, input { font: inherit; }

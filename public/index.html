@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bleak — fast web access</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/bootstrap-init.js"></script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main>
+    <header>Bleak</header>
+    <section id="hero">
+      <h1>Web proxy</h1>
+      <form id="address-form" autocomplete="off">
+        <label for="address">Website or search</label>
+        <input id="address" name="address" placeholder="Website or search" spellcheck="false" required>
+        <button type="submit">Go</button>
+      </form>
+      <p id="status" role="status">Ready</p>
+    </section>
+    <section id="viewer" hidden aria-label="Proxied website">
+      <div>
+        <button type="button" id="back" aria-label="Back">‹</button>
+        <button type="button" id="forward" aria-label="Forward">›</button>
+        <button type="button" id="reload" aria-label="Reload">↻</button>
+        <span id="current-url"></span>
+        <button type="button" id="close">Close</button>
+      </div>
+      <div id="frame-container"></div>
+    </section>
+    <footer><a href="/credits">Credits and licenses</a></footer>
+  </main>
+</body>
+</html>
