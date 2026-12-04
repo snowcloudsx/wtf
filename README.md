@@ -16,9 +16,9 @@ npm ci
 npm start
 ```
 
-Open `http://127.0.0.1:8080`. The Scramjet bootstrap downloads its matching browser components on the first start, so the first launch needs internet access. Service workers require HTTPS on a public domain; localhost works over HTTP.
+Open `http://127.0.0.1:8080`. The browser components are pinned in `package-lock.json` and loaded from local packages at startup, so server restarts do not download them. Service workers require HTTPS on a public domain; localhost works over HTTP.
 
-The small UI files are loaded into memory at startup. Restart the server after editing them. The HTML is never cached, while its versioned JavaScript is cached for repeat visits.
+The UI and browser runtime files are loaded into memory at startup. Restart the server after editing or upgrading them. The HTML is never cached, while versioned JavaScript and runtime files are cached for repeat visits.
 
 The private browser proxy is disabled unless `PROXY_CREDENTIAL` is set. Run `npm run proxy:credential` to generate a username, random password, and credential hash. Save the password once; only the hash goes in the service environment file. For a local test, set `PROXY_CREDENTIAL` to the generated line and restart the server. The proxy then listens on `127.0.0.1:3128`.
 
@@ -29,7 +29,7 @@ For a North American beta under $20/month, start with DigitalOcean's **Basic Reg
 1. Create an Ubuntu 24.04 Droplet with SSH key access. Point a domain's `A` record to its public IPv4 address. Permit inbound TCP 22, 80, and 443. Do not open 8080 or 3128.
 2. Install Node.js 22 or newer from the [official Node.js distribution instructions](https://nodejs.org/en/download), plus Caddy and Git. Create a system user named `bleak` with `/opt/bleak` as its home. Copy or clone this repository to `/opt/bleak`, then run `npm ci --omit=dev` there as `bleak`.
 3. Run `npm run proxy:credential` and store the resulting `PROXY_CREDENTIAL=...` line in `/etc/bleak/bleak.env`, readable only by root and the service. Add `HOST=127.0.0.1`, `PORT=8080`, and `FORWARD_PORT=3128` to that file. Keep the displayed password somewhere safe.
-4. Change `proxy.example.com` in [`deploy/Caddyfile`](deploy/Caddyfile) to your domain and copy it to `/etc/caddy/Caddyfile`. Install [`deploy/bleak.service`](deploy/bleak.service) at `/etc/systemd/system/bleak.service`. Give the `bleak` user ownership of `/opt/bleak` so Scramjet can download its browser assets. Run `sudo systemctl daemon-reload`, `sudo systemctl enable --now bleak`, and `sudo systemctl reload caddy`.
+4. Change `proxy.example.com` in [`deploy/Caddyfile`](deploy/Caddyfile) to your domain and copy it to `/etc/caddy/Caddyfile`. Install [`deploy/bleak.service`](deploy/bleak.service) at `/etc/systemd/system/bleak.service`. Give the `bleak` user ownership of `/opt/bleak`. Run `sudo systemctl daemon-reload`, `sudo systemctl enable --now bleak`, and `sudo systemctl reload caddy`.
 5. Check `https://your-domain/healthz` and open a normal HTTPS site in the URL bar. Watch `journalctl -u bleak -f` and VPS transfer usage during the beta.
 
 To use the configured browser proxy, create an SSH tunnel from the browser device:
@@ -50,4 +50,4 @@ The URL bar mode caps Wisp connections and streams, blocks private destinations,
 
 ## License
 
-Bleak is AGPL-3.0-only. Scramjet and proxy-bootstrap are AGPL-3.0-only; Wisp JS is LGPL-3.0. Preserve their license notices. If this is deployed as a public service, make the corresponding source available to its users.
+Bleak is AGPL-3.0-only. Scramjet, proxy-bootstrap, and libcurl-transport are AGPL-3.0-only; Wisp JS is LGPL-3.0. Preserve their license notices. The [public source repository](https://github.com/snowcloudsx/wtf) is linked from the app's credits page.

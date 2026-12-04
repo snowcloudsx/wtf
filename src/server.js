@@ -3,8 +3,9 @@ import fs from 'node:fs/promises';
 import crypto from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { bootstrap } from '@mercuryworkshop/proxy-bootstrap';
 import { server as wisp, logging } from '@mercuryworkshop/wisp-js/server';
+import { scramjetPath } from '@mercuryworkshop/scramjet/path';
+import { controllerPath } from '@mercuryworkshop/scramjet-controller/path';
 import { createForwardProxy } from './forward-proxy.js';
 import { resolvePublic } from './network.js';
 import { createTrafficLimiter } from './traffic-limit.js';
@@ -31,18 +32,41 @@ Object.assign(wisp.options, {
   parse_real_ip: false
 });
 
-const proxy = await bootstrap({ transport: 'libcurl' });
-const staticFiles = new Map([
-  ['/', ['index.html', 'text/html; charset=utf-8']],
-  ['/app.js', ['app.js', 'text/javascript; charset=utf-8']],
-  ['/credits', ['credits.html', 'text/html; charset=utf-8']]
-]);
+const packageDist = name => path.dirname(fileURLToPath(import.meta.resolve(name)));
+const runtimeSources = [
+  ['/bootstrap-client.js', path.join(packageDist('@mercuryworkshop/proxy-bootstrap'), 'bootstrap-client.js'), 'text/javascript; charset=utf-8'],
+  ['/controller/controller.api.js', path.join(controllerPath, 'controller.api.js'), 'text/javascript; charset=utf-8'],
+  ['/controller/controller.inject.js', path.join(controllerPath, 'controller.inject.js'), 'text/javascript; charset=utf-8'],
+  ['/controller/controller.sw.js', path.join(controllerPath, 'controller.sw.js'), 'text/javascript; charset=utf-8'],
+  ['/scram/scramjet.js', path.join(scramjetPath, 'scramjet.js'), 'text/javascript; charset=utf-8'],
+  ['/scram/scramjet.wasm', path.join(scramjetPath, 'scramjet.wasm'), 'application/wasm'],
+  ['/scram/scramjet-utils.js', path.join(packageDist('@mercuryworkshop/scramjet-utils'), 'scramjet-utils.js'), 'text/javascript; charset=utf-8'],
+  ['/clients/libcurl-client.js', path.join(packageDist('@mercuryworkshop/libcurl-transport'), 'index.js'), 'text/javascript; charset=utf-8']
+];
+const runtimeFiles = await Promise.all(runtimeSources.map(async ([suffix, filename, type]) =>
+  [suffix, await fs.readFile(filename), type]));
+const runtimeHash = crypto.createHash('sha256');
+for (const [, body] of runtimeFiles) runtimeHash.update(body);
+const runtimePrefix = `/runtime/${runtimeHash.digest('hex').slice(0, 12)}`;
+const config = {
+  transport: 'libcurl', swPath: '/sw.js', wispPath: '/wisp/',
+  scramjetBundlePath: `${runtimePrefix}/scram/scramjet.js`,
+  scramjetWasmPath: `${runtimePrefix}/scram/scramjet.wasm`,
+  scramjetUtilsBundlePath: `${runtimePrefix}/scram/scramjet-utils.js`,
+  libcurlClientPath: `${runtimePrefix}/clients/libcurl-client.js`,
+  scramjetControllerApiPath: `${runtimePrefix}/controller/controller.api.js`,
+  scramjetControllerInjectPath: `${runtimePrefix}/controller/controller.inject.js`,
+  scramjetControllerSwPath: `${runtimePrefix}/controller/controller.sw.js`
+};
 const appScript = await fs.readFile(path.join(root, 'app.js'));
 const appVersion = crypto.createHash('sha256').update(appScript).digest('hex').slice(0, 12);
-const staticBodies = new Map([
-  ['/', Buffer.from((await fs.readFile(path.join(root, 'index.html'), 'utf8')).replace('__APP_VERSION__', appVersion))],
-  ['/app.js', appScript],
-  ['/credits', await fs.readFile(path.join(root, 'credits.html'))]
+const assets = new Map([
+  ['/', { body: Buffer.from((await fs.readFile(path.join(root, 'index.html'), 'utf8')).replace('__APP_VERSION__', appVersion)), type: 'text/html; charset=utf-8' }],
+  ['/app.js', { body: appScript, type: 'text/javascript; charset=utf-8' }],
+  ['/credits', { body: await fs.readFile(path.join(root, 'credits.html')), type: 'text/html; charset=utf-8' }],
+  ['/sw.js', { body: Buffer.from(`importScripts("${config.scramjetControllerSwPath}");\naddEventListener("fetch", e => { if ($scramjetController.shouldRoute(e)) e.respondWith($scramjetController.route(e)); });\n`), type: 'text/javascript; charset=utf-8' }],
+  ['/bootstrap-init.js', { body: Buffer.from(`async function initBootstrap() { const { init } = await import("${runtimePrefix}/bootstrap-client.js"); return init(${JSON.stringify(config)}); }\n`), type: 'text/javascript; charset=utf-8' }],
+  ...runtimeFiles.map(([suffix, body, type]) => [`${runtimePrefix}${suffix}`, { body, type }])
 ]);
 
 const app = http.createServer(async (req, res) => {
@@ -53,19 +77,19 @@ const app = http.createServer(async (req, res) => {
     res.end('ok');
     return;
   }
-  if (proxy.routeRequest(req, res)) return;
-  const entry = staticFiles.get(pathname);
+  const entry = assets.get(pathname);
   if (!entry || (req.method !== 'GET' && req.method !== 'HEAD')) {
     res.writeHead(404);
     res.end('Not found');
     return;
   }
   try {
-    const body = staticBodies.get(pathname);
+    const body = entry.body;
     res.writeHead(200, {
-      'content-type': entry[1],
+      'content-type': entry.type,
       'content-length': body.length,
-      'cache-control': pathname === '/app.js' && requestedUrl.searchParams.get('v') === appVersion
+      'cache-control': pathname.startsWith(`${runtimePrefix}/`) ||
+        (pathname === '/app.js' && requestedUrl.searchParams.get('v') === appVersion)
         ? 'public, max-age=31536000, immutable' : 'no-store',
       'x-content-type-options': 'nosniff'
     });
@@ -90,7 +114,7 @@ app.on('upgrade', (req, socket, head) => {
       socket.destroy();
       return;
     }
-    if (!proxy.routeUpgrade(req, socket, head)) socket.destroy();
+    wisp.routeRequest(req, socket, head);
   } catch {
     socket.destroy();
   }

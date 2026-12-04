@@ -4,7 +4,9 @@
   "private": true,
   "type": "module",
   "license": "AGPL-3.0-only",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "start": "node src/server.js",
     "test": "node --test",
@@ -12,7 +14,11 @@
     "proxy:credential": "node scripts/create-credential.js"
   },
   "dependencies": {
+    "@mercuryworkshop/libcurl-transport": "2.0.6",
     "@mercuryworkshop/proxy-bootstrap": "0.0.5",
+    "@mercuryworkshop/scramjet": "2.1.0",
+    "@mercuryworkshop/scramjet-controller": "0.1.0",
+    "@mercuryworkshop/scramjet-utils": "0.1.0",
     "@mercuryworkshop/wisp-js": "0.4.1",
     "ipaddr.js": "2.2.0"
   }
