@@ -36,7 +36,7 @@ Object.assign(wisp.options, {
 
 const packageDist = name => path.dirname(fileURLToPath(import.meta.resolve(name)));
 const runtimeSources = [
-  ['/bootstrap-client.js', path.join(packageDist('@mercuryworkshop/proxy-bootstrap'), 'bootstrap-client.js'), 'text/javascript; charset=utf-8'],
+  ['/bootstrap-client.js', path.join(root, 'bootstrap-client.js'), 'text/javascript; charset=utf-8'],
   ['/controller/controller.api.js', path.join(controllerPath, 'controller.api.js'), 'text/javascript; charset=utf-8'],
   ['/controller/controller.inject.js', path.join(controllerPath, 'controller.inject.js'), 'text/javascript; charset=utf-8'],
   ['/controller/controller.sw.js', path.join(controllerPath, 'controller.sw.js'), 'text/javascript; charset=utf-8'],

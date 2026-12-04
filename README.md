@@ -50,4 +50,4 @@ The URL bar mode caps Wisp connections and streams, blocks private destinations,
 
 ## License
 
-Bleak is AGPL-3.0-only. Scramjet, proxy-bootstrap, and libcurl-transport are AGPL-3.0-only; Wisp JS is LGPL-3.0. Preserve their license notices. The [public source repository](https://github.com/snowcloudsx/wtf) is linked from the app's credits page.
+Bleak is AGPL-3.0-only. Scramjet and libcurl-transport are AGPL-3.0-only; Wisp JS is LGPL-3.0. Preserve their license notices. The [public source repository](https://github.com/snowcloudsx/wtf) is linked from the app's credits page.
