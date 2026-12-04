@@ -11,4 +11,6 @@ Checked on 2026-12-04 using the local Bleak server and the ChatGPT in-app browse
 
 The authenticated configured-browser proxy completed an HTTPS `CONNECT` to Example Domain and returned HTTP 200. Login, video playback, downloads, and WebSocket features have not yet been verified. A public VPS may get different results because some sites treat data-center IP addresses differently.
 
+Opening Example Domain, then Wikipedia in the same proxy frame, and pressing Back returned to Example Domain. Reusing the frame preserves browsing history and avoids retaining a handler for each URL entered.
+
 For a site that fails, add its URL, browser, date, and observed error to `AGENTS.md` or open an issue. Repeat the check after each Scramjet or transport update.

@@ -26,12 +26,13 @@ async function openPage(value) {
   if (!controllerPromise) controllerPromise = initBootstrap();
   const controller = await controllerPromise;
   await controller.wait();
-  if (frame) frame.element.remove();
-  frame = controller.createFrame();
-  frame.element.title = 'Proxied website';
-  frame.element.setAttribute('width', '100%');
-  frame.element.setAttribute('height', '800');
-  container.append(frame.element);
+  if (!frame) {
+    frame = controller.createFrame();
+    frame.element.title = 'Proxied website';
+    frame.element.setAttribute('width', '100%');
+    frame.element.setAttribute('height', '800');
+    container.append(frame.element);
+  }
   frame.go(url);
   currentUrl.textContent = url;
   address.value = url;
@@ -48,7 +49,12 @@ document.querySelector('#back').addEventListener('click', () => frame?.back());
 document.querySelector('#forward').addEventListener('click', () => frame?.forward());
 document.querySelector('#reload').addEventListener('click', () => frame?.reload());
 document.querySelector('#close').addEventListener('click', () => {
-  frame?.element.remove();
+  if (frame) {
+    frame.element.remove();
+    const frames = frame.controller.frames;
+    const index = frames.indexOf(frame);
+    if (index !== -1) frames.splice(index, 1);
+  }
   frame = undefined;
   viewer.hidden = true;
   address.focus();
