@@ -1,0 +1,14 @@
+# Compatibility checks
+
+Checked on 2026-12-04 using the local Bleak server and the ChatGPT in-app browser. These are observed results, not guarantees for every feature or future site version.
+
+| Site | URL bar result | What was checked |
+| --- | --- | --- |
+| Example Domain | Loaded | HTTPS document and proxied link appeared |
+| Wikipedia | Loaded | Homepage, language links, and search box appeared |
+| Google | Loaded | Homepage, links, and search controls appeared |
+| YouTube | Loaded | Homepage, navigation, and search controls appeared |
+
+The authenticated configured-browser proxy completed an HTTPS `CONNECT` to Example Domain and returned HTTP 200. Login, video playback, downloads, and WebSocket features have not yet been verified. A public VPS may get different results because some sites treat data-center IP addresses differently.
+
+For a site that fails, add its URL, browser, date, and observed error to `AGENTS.md` or open an issue. Repeat the check after each Scramjet or transport update.
