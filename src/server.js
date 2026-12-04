@@ -29,6 +29,8 @@ Object.assign(wisp.options, {
   port_whitelist: [80, 443, 8080, 8443],
   stream_limit_total: 32,
   dns_method: resolvePublic,
+  // Wisp JS 0.4.1 compares this value with Date.now() differences in milliseconds.
+  dns_ttl: 10_000,
   parse_real_ip: false
 });
 
