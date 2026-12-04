@@ -4,7 +4,7 @@ Edit this file on GitHub to give Codex new instructions for this project. Put th
 
 ## Current request
 
-- Keep the interface plain: no logo and only the CSS needed to size the proxied page.
+- Keep the interface plain: no logo and no stylesheet. Size the proxied iframe with HTML attributes.
 - Improve real browsing speed and website compatibility, and verify changes before pushing.
 - Push completed changes to `https://github.com/snowcloudsx/wtf.git` as work progresses.
 

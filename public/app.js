@@ -29,6 +29,8 @@ async function openPage(value) {
   if (frame) frame.element.remove();
   frame = controller.createFrame();
   frame.element.title = 'Proxied website';
+  frame.element.setAttribute('width', '100%');
+  frame.element.setAttribute('height', '800');
   container.append(frame.element);
   frame.go(url);
   currentUrl.textContent = url;

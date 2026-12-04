@@ -31,7 +31,6 @@ const proxy = await bootstrap({ transport: 'libcurl' });
 const staticFiles = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
   ['/app.js', ['app.js', 'text/javascript; charset=utf-8']],
-  ['/style.css', ['style.css', 'text/css; charset=utf-8']],
   ['/credits', ['credits.html', 'text/html; charset=utf-8']]
 ]);
 
@@ -54,7 +53,7 @@ const app = http.createServer(async (req, res) => {
     res.writeHead(200, {
       'content-type': entry[1],
       'content-length': body.length,
-      'cache-control': pathname === '/' ? 'no-store' : 'public, max-age=3600',
+      'cache-control': 'no-store',
       'x-content-type-options': 'nosniff'
     });
     res.end(req.method === 'HEAD' ? undefined : body);
