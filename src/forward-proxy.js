@@ -26,8 +26,18 @@ function reject(res, status, message) {
 }
 
 export function createForwardProxy({ credential }) {
+  let validAuthorizationDigest;
+  function authorized(header) {
+    if (!header?.startsWith('Basic ')) return false;
+    const digest = crypto.createHash('sha256').update(header).digest();
+    if (validAuthorizationDigest && crypto.timingSafeEqual(digest, validAuthorizationDigest)) return true;
+    if (!verifyProxyAuth(header, credential)) return false;
+    validAuthorizationDigest = digest;
+    return true;
+  }
+
   const server = http.createServer(async (req, res) => {
-    if (!verifyProxyAuth(req.headers['proxy-authorization'], credential)) {
+    if (!authorized(req.headers['proxy-authorization'])) {
       reject(res, 407, 'Proxy authentication required');
       return;
     }
@@ -53,7 +63,7 @@ export function createForwardProxy({ credential }) {
   });
 
   server.on('connect', async (req, client, head) => {
-    if (!verifyProxyAuth(req.headers['proxy-authorization'], credential)) {
+    if (!authorized(req.headers['proxy-authorization'])) {
       client.end('HTTP/1.1 407 Proxy Authentication Required\r\nProxy-Authenticate: Basic realm="Bleak private proxy"\r\n\r\n');
       return;
     }

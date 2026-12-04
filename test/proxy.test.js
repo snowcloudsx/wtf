@@ -37,6 +37,8 @@ test('forward proxy requires authentication and blocks loopback targets', async 
   try {
     assert.equal(await request({}), 407);
     assert.equal(await request({ 'Proxy-Authorization': `Basic ${Buffer.from(`${user}:${password}`).toString('base64')}` }), 400);
+    assert.equal(await request({ 'Proxy-Authorization': `Basic ${Buffer.from(`${user}:wrong`).toString('base64')}` }), 407);
+    assert.equal(await request({ 'Proxy-Authorization': `Basic ${Buffer.from(`${user}:${password}`).toString('base64')}` }), 400);
     const connectResponse = await new Promise(resolve => {
       const socket = net.connect(port, '127.0.0.1');
       let response = '';
