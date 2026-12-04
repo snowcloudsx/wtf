@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import http from 'node:http';
 import net from 'node:net';
 import crypto from 'node:crypto';
-import { isPublicAddress } from '../src/network.js';
+import { createPublicResolver, isPublicAddress } from '../src/network.js';
 import { createForwardProxy, verifyProxyAuth } from '../src/forward-proxy.js';
 
 const user = 'tester';
@@ -16,6 +16,33 @@ test('destination filtering rejects local and private addresses', () => {
     assert.equal(isPublicAddress(address), false, address);
   }
   assert.equal(isPublicAddress('1.1.1.1'), true);
+});
+
+test('public DNS answers are shared briefly and private answers are rejected', async () => {
+  let time = 0;
+  let lookups = 0;
+  const resolve = createPublicResolver({
+    now: () => time,
+    lookup: async host => {
+      lookups++;
+      return [{ address: host === 'private.example' ? '127.0.0.1' : '8.8.8.8' }];
+    }
+  });
+  assert.deepEqual(await Promise.all([resolve('Example.COM'), resolve('example.com')]), ['8.8.8.8', '8.8.8.8']);
+  assert.equal(lookups, 1);
+  time = 10_001;
+  assert.equal(await resolve('example.com'), '8.8.8.8');
+  assert.equal(lookups, 2);
+  await assert.rejects(resolve('private.example'), /no public address/);
+  await assert.rejects(resolve('printer.LOCAL.'), /not allowed/);
+  const bounded = createPublicResolver({ maxEntries: 1, lookup: async () => {
+    lookups++;
+    return [{ address: '8.8.8.8' }];
+  } });
+  await bounded('one.example');
+  await bounded('two.example');
+  await bounded('one.example');
+  assert.equal(lookups, 6);
 });
 
 test('proxy credentials are checked', () => {
